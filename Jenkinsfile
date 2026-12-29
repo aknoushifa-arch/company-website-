@@ -5,16 +5,7 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
-    environment {
-        DOCKERHUB_USERNAME = 'YOUR_DOCKERHUB_USERNAME'
-        DOCKERHUB_REPOSITORY = 'company-website'
-        DOCKERHUB_CREDENTIAL_ID = 'dockerhub-credentials'
-
-        GITHUB_REPOSITORY_URL = 'https://github.com/aknoushifa-arch/company-website-.git'
-
-        IMAGE_NAME = "${DOCKERHUB_USERNAME}/${DOCKERHUB_REPOSITORY}"
-        CONTAINER_NAME = 'company-website'
-    }
+    
 
     stages {
 
@@ -24,7 +15,15 @@ pipeline {
             }
 
             stages {
+environment {
+    DOCKERHUB_USERNAME = 'your_actual_dockerhub_username'
+    DOCKERHUB_REPOSITORY = 'company-website'
+    DOCKERHUB_CREDENTIAL_ID = 'dockerhub-credentials'
+    GITHUB_REPOSITORY_URL = 'https://github.com/your_github_username/company-website.git'
 
+    IMAGE_NAME = "${DOCKERHUB_USERNAME}/${DOCKERHUB_REPOSITORY}"
+    CONTAINER_NAME = 'company-website'
+}
                 stage('Checkout') {
                     steps {
                         git branch: 'main',
