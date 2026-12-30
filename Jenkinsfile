@@ -23,7 +23,7 @@ pipeline {
                 stage('Checkout') {
                     steps {
                         git branch: 'main',
-                            url: "${https://github.com/aknoushifa-arch/company-website-.git}"
+                            url: "${GITHUB_REPOSITORY_URL}"
                     }
                 }
 
