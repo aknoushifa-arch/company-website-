@@ -9,22 +9,17 @@ pipeline {
         DOCKERHUB_USERNAME = 'noushi7'
         DOCKERHUB_REPOSITORY = 'company-website'
         DOCKERHUB_CREDENTIAL_ID = 'dockerhub-credentials'
-
-        GITHUB_REPOSITORY_URL = 'https://github.com/aknoushifa-arch/company-website-.git'
-
-        IMAGE_NAME = "${DOCKERHUB_USERNAME}/${DOCKER_REPOSITORY}"
+        GITHUB_REPOSITORY_URL = 'https://github.com/aknoushifa-arch/company-website.git'
+        IMAGE_NAME = "${DOCKERHUB_USERNAME}/${DOCKERHUB_REPOSITORY}"
         CONTAINER_NAME = 'company-website'
     }
 
     stages {
 
-        // PART 1: BUILD SERVER
-
         stage('Build Server Tasks') {
             agent { label 'build-server' }
 
             stages {
-
                 stage('Checkout') {
                     steps {
                         git branch: 'main',
@@ -34,11 +29,7 @@ pipeline {
 
                 stage('Docker Image Build') {
                     steps {
-                        sh '''
-                        docker build \
-                        -t ${IMAGE_NAME}:${BUILD_NUMBER} \
-                        -t ${IMAGE_NAME}:latest .
-                        '''
+                        sh 'docker build -t $IMAGE_NAME:$BUILD_NUMBER -t $IMAGE_NAME:latest .'
                     }
                 }
 
@@ -49,10 +40,7 @@ pipeline {
                             usernameVariable: 'DH_USER',
                             passwordVariable: 'DH_PASS'
                         )]) {
-                            sh '''
-                            echo "$DH_PASS" | docker login \
-                            -u "$DH_USER" --password-stdin
-                            '''
+                            sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
                         }
                     }
                 }
@@ -62,41 +50,22 @@ pipeline {
                         sh 'docker push $IMAGE_NAME:$BUILD_NUMBER'
                         sh 'docker push $IMAGE_NAME:latest'
                     }
-
                     post {
                         always {
-                            sh 'docker logout || true'
+                            sh 'docker logout'
                         }
                     }
                 }
             }
         }
 
-        // PART 2: DEPLOYMENT SERVER
-
         stage('Deployment Server Tasks') {
             agent { label 'deploy-server' }
 
             stages {
-
                 stage('Check Deployment Server') {
                     steps {
                         sh 'hostname && docker --version'
-                    }
-                }
-
-                stage('Docker Hub Login') {
-                    steps {
-                        withCredentials([usernamePassword(
-                            credentialsId: env.DOCKERHUB_CREDENTIAL_ID,
-                            usernameVariable: 'DH_USER',
-                            passwordVariable: 'DH_PASS'
-                        )]) {
-                            sh '''
-                            echo "$DH_PASS" | docker login \
-                            -u "$DH_USER" --password-stdin
-                            '''
-                        }
                     }
                 }
 
@@ -115,27 +84,15 @@ pipeline {
 
                 stage('Run New Container') {
                     steps {
-                        sh '''
-                        docker run -d \
-                        --name $CONTAINER_NAME \
-                        --restart unless-stopped \
-                        -p 9090:80 \
-                        $IMAGE_NAME:latest
-                        '''
+                        sh 'docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 9090:80 $IMAGE_NAME:latest'
                     }
                 }
 
                 stage('Verify Deployment') {
                     steps {
                         sh 'sleep 3 && docker ps --filter name=$CONTAINER_NAME'
-                        sh 'curl -fsS -o /dev/null http://localhost:9090 && echo Website is running'
+                        sh 'curl -fsS http://localhost:9090'
                     }
-                }
-            }
-
-            post {
-                always {
-                    sh 'docker logout || true'
                 }
             }
         }
@@ -143,11 +100,10 @@ pipeline {
 
     post {
         success {
-            echo 'Deployment Successful! Website is running on port 9090.'
+            echo 'Deployment successful!'
         }
-
         failure {
-            echo 'Deployment Failed. Check Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
